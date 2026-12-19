@@ -699,6 +699,7 @@ def test_background_terminal_state(tmp_path, monkeypatch, mock_codex, outcome):
 
     monkeypatch.setattr(server.subprocess, "Popen", gated_spawn)
     data_dir = (tmp_path / "O'Brien's data").resolve()
+    failed = True
     try:
         response = server.handle_rpc_request(_request("tools/call", name="codex_run_task",
             _meta={"progressToken": 0}, arguments={
@@ -721,7 +722,10 @@ def test_background_terminal_state(tmp_path, monkeypatch, mock_codex, outcome):
             assert server.read_heartbeat(Path(result["heartbeat_path"]))["active"]["r1"]["state"] == "running"
         if outcome == "cancelled":
             shutdown.set()
+        failed = False
     finally:
+        if failed:
+            shutdown.set()
         release.set()
         server._join_active_jobs()
     snapshot = server.read_heartbeat(Path(result["heartbeat_path"]))

@@ -70,6 +70,14 @@ def file_lock(lock_path: Path, timeout: float = 5.0) -> Iterator[None]:
             release()
 
 
+def resolve_path(path: Union[str, os.PathLike]) -> Path:
+    """Resolve a path to an absolute Path, including relative non-existent paths on Python 3.9 Windows."""
+    expanded = Path(path).expanduser()
+    if os.name == "nt" and not expanded.is_absolute():
+        expanded = Path(os.path.abspath(expanded))
+    return expanded.resolve()
+
+
 def resolve_data_dir(env: Optional[Mapping[str, str]] = None) -> Path:
     env = os.environ if env is None else env
     template = re.compile(r"\$\{[^{}]+\}")
@@ -129,7 +137,7 @@ def validate_cwd(cwd: Any, *, platform: Optional[str] = None) -> str:
     try:
         if windows:
             _guard_windows_cwd(cwd)
-        path = Path(cwd).expanduser().resolve()
+        path = resolve_path(cwd)
         if path == path.parent:
             raise ValueError(f"cwd cannot be a filesystem root: {path}")
         if windows:

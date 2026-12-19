@@ -111,7 +111,7 @@ def _orphaned(entry: dict, stale_seconds: float) -> bool:
 
 def _wait(args: argparse.Namespace) -> int:
     data_dir = args.data_dir if args.data_dir is not None else platform_utils.resolve_data_dir()
-    path = data_dir.expanduser().resolve() / "logs" / "heartbeat.json"
+    path = platform_utils.resolve_path(data_dir) / "logs" / "heartbeat.json"
     if (not all(math.isfinite(value) and value >= 0 for value in (args.stale_seconds, args.max_wait))
             or not math.isfinite(args.poll_interval) or args.poll_interval <= 0):
         raise ValueError("Wait durations must be finite and non-negative, and --poll-interval must be positive.")
@@ -127,7 +127,7 @@ def _wait(args: argparse.Namespace) -> int:
     active, recent = read()
     run_id = args.run_id
     if run_id is None:
-        cwd = os.path.normcase(str(args.cwd.expanduser().resolve()))
+        cwd = os.path.normcase(str(platform_utils.resolve_path(args.cwd)))
         now = time.time()
         fresh_recent = (entry for entry in recent.values() if 0 <= now - _iso_epoch(entry.get("finished_at")) <= 120)
         candidates = [

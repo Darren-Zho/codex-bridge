@@ -22,6 +22,7 @@ from codex_bridge.platform_utils import (
     find_codex_command,
     popen_platform_kwargs,
     resolve_data_dir,
+    resolve_path,
     terminate_process_tree,
     validate_cwd,
 )
@@ -85,7 +86,7 @@ _SECRET_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
 
 
 def get_logs_dir() -> Path:
-    return resolve_data_dir().resolve() / "logs"
+    return resolve_path(resolve_data_dir()) / "logs"
 
 
 def get_heartbeat_path() -> Path:

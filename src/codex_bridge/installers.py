@@ -93,8 +93,9 @@ def _locations(
 ) -> Tuple[Path, Path, Optional[Path], Optional[Path]]:
     if scope not in ("user", "project"):
         raise ValueError(f"Unknown scope: {scope}")
-    base = (_home_path(home, platform or sys.platform, os.environ) if scope == "user"
-            else Path(project_dir).expanduser()).resolve()
+    base = platform_utils.resolve_path(
+        _home_path(home, platform or sys.platform, os.environ) if scope == "user" else project_dir
+    )
     if agent == "antigravity":
         plugin = base / (".gemini/config/plugins" if scope == "user" else ".agents/plugins") / SERVER_NAME
         return base, plugin / SKILL, plugin / "mcp_config.json", plugin
