@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+        python-version: ["3.9", "3.11", "3.13"]
+
+    env:
+      MCP_SMOKE: |
+        import json
+        import subprocess
+
+        def send(process, method, **fields):
+            message = {"jsonrpc": "2.0", "method": method, **fields}
+            process.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
+            process.stdin.flush()
+
+        def receive(process, request_id):
+            line = process.stdout.readline()
+            assert line, f"No response to request {request_id}"
+            response = json.loads(line)
+            assert response["jsonrpc"] == "2.0", response
+            assert response["id"] == request_id and "error" not in response, response
+            return response["result"]
+
+        with subprocess.Popen(
+            ["codex-bridge", "mcp"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        ) as process:
+            version = "2025-03-26"
+            send(process, "initialize", id=1, params={
+                "protocolVersion": version,
+                "capabilities": {},
+                "clientInfo": {"name": "ci-smoke", "version": "1"},
+            })
+            initialized = receive(process, 1)
+            assert initialized["protocolVersion"] == version, initialized
+            assert initialized["serverInfo"]["name"] == "codex-bridge", initialized
+            assert "tools" in initialized["capabilities"], initialized
+
+            send(process, "notifications/initialized")
+            send(process, "tools/list", id=2, params={})
+            names = [tool["name"] for tool in receive(process, 2)["tools"]]
+            assert len(names) == 5 and set(names) == {
+                "codex_review_plan",
+                "codex_run_task",
+                "codex_resume_task",
+                "codex_fork_task",
+                "codex_code_review",
+            }, names
+            stdout, stderr = process.communicate(timeout=10)
+            assert process.returncode == 0 and not stdout and not stderr, (stdout, stderr)
+            print("Stdio MCP initialized and advertised all five tools.")
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test and build tools
+        run: python -m pip install pytest build
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Validate JSON manifests and schemas
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+
+          schemas = Path("src/codex_bridge/schemas")
+          assert (schemas / "plan_review.schema.json").is_file()
+          assert (schemas / "impl_report.schema.json").is_file()
+          paths = [
+              Path("plugin.json"),
+              Path("mcp_config.json"),
+              Path(".claude-plugin/plugin.json"),
+              Path(".claude-plugin/marketplace.json"),
+              Path(".mcp.json"),
+              *sorted(schemas.glob("*.json")),
+          ]
+          for path in paths:
+              assert isinstance(json.loads(path.read_text(encoding="utf-8")), dict), path
+              print(f"Validated {path}")
+
+      - name: Build wheel
+        run: python -m build --wheel
+
+      - name: Install wheel and verify bundled files
+        shell: python
+        run: |
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          wheel, = Path("dist").glob("*.whl")
+          subprocess.run(
+              [sys.executable, "-m", "pip", "install", "--no-deps", str(wheel)], check=True
+          )
+
+          import codex_bridge
+
+          package = Path(codex_bridge.__file__).resolve().parent
+          assert not package.is_relative_to(Path.cwd()), package
+          pairs = [
+              (Path("plugin.json"), "_bundled_assets"),
+              (Path("assets/logo.svg"), "_bundled_assets"),
+              (Path("skills/dual-agent-dev/SKILL.md"), "_bundled_assets"),
+              (Path("skills/dual-agent-dev/references/orchestrator-adapters.md"), "_bundled_assets"),
+          ]
+          for source, folder in pairs:
+              assert (package / folder / source).read_bytes() == source.read_bytes(), source
+          for source in Path("src/codex_bridge/schemas").glob("*.json"):
+              assert (package / "schemas" / source.name).read_bytes() == source.read_bytes(), source
+          print("Verified installed wheel assets and schemas.")
+
+      - name: Verify installed CLI and stdio MCP in Bash
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        timeout-minutes: 1
+        run: |
+          codex-bridge --help
+          python -c "import os; exec(os.environ['MCP_SMOKE'])"
+
+      - name: Verify installed CLI and stdio MCP in PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        timeout-minutes: 1
+        run: |
+          codex-bridge --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "import os; exec(os.environ['MCP_SMOKE'])"

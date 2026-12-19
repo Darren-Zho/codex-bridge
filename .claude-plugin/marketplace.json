@@ -1,0 +1,14 @@
+{
+  "name": "codex-bridge",
+  "owner": {
+    "name": "Dachuan Zou",
+    "email": "dachuan_zou@163.com"
+  },
+  "plugins": [
+    {
+      "name": "codex-bridge",
+      "source": "./",
+      "description": "Use local Codex for plan reviews, implementation, and independent verification."
+    }
+  ]
+}

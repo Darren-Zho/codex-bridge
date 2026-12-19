@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "codex-bridge": {
+      "command": "uv",
+      "args": ["run", "--no-project", "--python", ">=3.9", "${PLUGIN_ROOT}/server/codex_mcp_server.py"],
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "CODEX_BRIDGE_DATA_DIR": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

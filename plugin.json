@@ -1,0 +1,15 @@
+{
+  "name": "codex-bridge",
+  "displayName": "Codex Bridge",
+  "version": "1.2.0",
+  "description": "Use local Codex for plan reviews, implementation, and independent verification.",
+  "logo": "assets/logo.svg",
+  "author": "Dachuan Zou",
+  "homepage": "https://github.com/Darren-Zho/codex-bridge",
+  "repository": "https://github.com/Darren-Zho/codex-bridge",
+  "suggestedPrompts": [
+    "Ask Codex to review the implementation plan.",
+    "Delegate the next milestone to Codex.",
+    "Ask Codex to review the current changes."
+  ]
+}

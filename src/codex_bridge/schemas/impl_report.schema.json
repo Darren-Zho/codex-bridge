@@ -1,0 +1,74 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "milestone",
+    "summary",
+    "changed_files",
+    "commands_run",
+    "spec_deviations",
+    "open_risks",
+    "notes_markdown"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["completed", "partial", "blocked"],
+      "description": "Execution outcome of this milestone or fix request."
+    },
+    "milestone": {
+      "type": "string",
+      "description": "Short milestone or fix label."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Concise summary of implemented changes and verification results."
+    },
+    "changed_files": {
+      "type": "array",
+      "description": "Relative paths of files created or modified.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "commands_run": {
+      "type": "array",
+      "description": "Verification commands actually executed and their observed outcomes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "summary"],
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "spec_deviations": {
+      "type": "array",
+      "description": "Any intentional or forced deviations from SPEC/DESIGN (empty if fully compliant).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "open_risks": {
+      "type": "array",
+      "description": "Remaining risks, blockers, or items needing orchestrator/user decision.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes_markdown": {
+      "type": "string",
+      "description": "Optional free-form Markdown for design trade-offs, subtle edge-case notes, or follow-up observations that do not fit structured fields (use empty string if none)."
+    }
+  }
+}

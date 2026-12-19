@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Codex Bridge</title>
+  <rect x="13" y="13" width="102" height="102" rx="28" fill="#121D32"/>
+  <path d="M36 81h56M42 80a22 22 0 0 1 44 0" fill="none" stroke="#F4F8FF" stroke-width="6" stroke-linecap="round"/>
+  <rect x="29" y="38" width="25" height="18" rx="5" fill="#79E6DA"/>
+  <rect x="74" y="38" width="25" height="18" rx="5" fill="#AFC5FF"/>
+  <path d="M38 47h7m38 0h7" stroke="#121D32" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,95 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict",
+    "summary",
+    "checked_files",
+    "findings",
+    "verified_strengths",
+    "notes_markdown"
+  ],
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["approve", "revise", "block"],
+      "description": "Overall engineering verdict: approve (no P0/P1 issues), revise (P1 issues to address), or block (at least one P0-Blocker issue)."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Concise executive summary of the review."
+    },
+    "checked_files": {
+      "type": "array",
+      "description": "Repository files actually inspected during verification.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "Only verified P0-Blocker and P1-Major engineering defects backed by concrete evidence. Omit nitpicks, style preferences, or speculative over-engineering.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "category",
+          "title",
+          "evidence",
+          "failure_scenario",
+          "minimal_fix"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Short identifier such as F1, F2."
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["P0-Blocker", "P1-Major"]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "contract_mismatch",
+              "edge_case_or_state_bug",
+              "regression_risk",
+              "architecture_gap",
+              "testability_or_ops",
+              "spec_internal_conflict"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Short descriptive defect title."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Concrete verifiable proof: exact file path + line numbers/symbols, SDK/API behavior, or contradictory spec sections."
+          },
+          "failure_scenario": {
+            "type": "string",
+            "description": "Exact input, state, or execution sequence that triggers failure and its concrete impact."
+          },
+          "minimal_fix": {
+            "type": "string",
+            "description": "Minimal, actionable fix to the spec/design."
+          }
+        }
+      }
+    },
+    "verified_strengths": {
+      "type": "array",
+      "description": "Key design decisions verified against the codebase that are sound and should be preserved.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes_markdown": {
+      "type": "string",
+      "description": "Optional free-form Markdown for architectural trade-offs, context nuances, or concise non-blocking observations calibrated to project scope (use empty string if none)."
+    }
+  }
+}

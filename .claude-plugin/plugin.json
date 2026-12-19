@@ -1,0 +1,11 @@
+{
+  "name": "codex-bridge",
+  "version": "1.2.0",
+  "description": "Use local Codex for plan reviews, implementation, and independent verification.",
+  "author": {
+    "name": "Dachuan Zou",
+    "email": "dachuan_zou@163.com"
+  },
+  "repository": "https://github.com/Darren-Zho/codex-bridge",
+  "license": "MIT"
+}
