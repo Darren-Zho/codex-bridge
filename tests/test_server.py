@@ -175,6 +175,7 @@ def test_config_defaults_and_overrides(monkeypatch):
     assert server.resolve_effort(None, "review") == "medium"
     assert server.resolve_effort(None, "impl") is None
     assert server.resolve_effort("", "review") is None
+    assert all(server.resolve_effort(effort, "review") == effort for effort in ("max", "ultra", "persistent"))
 
 
 @pytest.mark.parametrize(
@@ -806,5 +807,8 @@ def test_launcher_stdio_smoke(tmp_path, monkeypatch):
     for tool in tools:
         properties = tool["inputSchema"]["properties"]
         assert properties["background"]["type"] == "boolean" and properties["run_id"]["type"] == "string"
+        assert properties["reasoning_effort"]["enum"] == [
+            "low", "medium", "high", "xhigh", "max", "ultra", "persistent", "",
+        ]
         assert {"background", "run_id"}.isdisjoint(tool["inputSchema"]["required"])
     assert not (tmp_path / "data").exists()

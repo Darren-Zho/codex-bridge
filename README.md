@@ -18,14 +18,14 @@ Codex Bridge 支持 **macOS、Windows 和 Linux**，仅使用 Python 3.9+
 
 | 宿主 | 接入方式 |
 | --- | --- |
-| **最推荐 Antigravity（App 与 `agy` CLI）** | 原生插件同时提供桥接服务和技能。第 5 步可用内置的 `self` 子代理在临时目录验证行为，用只读的 `research` 子代理审查规格与差异。 |
-| Claude Code | 使用原生插件，或运行 `codex-bridge setup --agent claude-code`。第 5 步可用 `general-purpose` 和只读的 `Explore` 子代理。 |
+| **最推荐 Antigravity（App 与 `agy` CLI）** | 原生插件同时提供桥接服务和技能。第 5 步可用内置的 `self` 子代理（带禁改仓库约束）执行白盒审计和按需黑盒验证，也可用只读 `research` 子代理作为拆分回退。 |
+| Claude Code | 使用原生插件，或运行 `codex-bridge setup --agent claude-code`。第 5 步可用 `general-purpose` 子代理（带禁改仓库约束）执行白盒审计和按需黑盒验证，也可用只读 `Explore` 子代理作为拆分回退。 |
 | Cursor | 运行 `codex-bridge setup --agent cursor`，用子代理或新会话做独立验证。 |
 | Windsurf | 运行 `codex-bridge setup --agent windsurf`。用户级安装会配置 MCP 和技能，项目级安装会放置技能并输出 MCP 配置指引。 |
 | OpenCode、Cline、Roo Code 及其他支持 MCP 和 Agent Skills 的宿主 | 运行 `codex-bridge setup --agent generic` 安装技能，并获取标准 MCP JSON 和 OpenCode 配置。 |
 
-没有子代理的宿主也能使用这套流程，可在临时目录运行验证脚本，再发起独立的
-只读 Codex 审查。[各宿主的验证方式](skills/dual-agent-dev/references/orchestrator-adapters.md)
+没有子代理的宿主也能使用这套流程，由编排者在本地执行确定性门禁并搭配独立的
+只读 Codex 审查，按需在临时目录运行黑盒验证脚本。[各宿主的验证方式](skills/dual-agent-dev/references/orchestrator-adapters.md)
 
 ## 安装前准备
 
@@ -156,17 +156,21 @@ JSON 摘要。原生插件未全局安装桥接 CLI 时，返回的命令可以�
 
 ## 六步双代理工作流
 
-1. **明确设计与范围。** 对齐接口与验收标准，写下需求规格、设计或方案，
-   以及一句话的项目定位。
+1. **明确计划与定位。** 与用户共同制定具体、无歧义的计划并沉淀为文档（不限
+   固定文件名，例如 `DESIGN.md` + `SPEC.md` 或 plan 模式产物），明确项目定位、
+   目标用户和使用场景；进入第 2 步前复述范围、外部接口和验收标准并与用户确认
+   一致。
 2. **评审方案。** 让 Codex 只读评审。编排者依据仓库中的证据逐项核对，
-   整理已确认的 P0/P1 问题。
-3. **修订规格并划分里程碑。** 解决确认的问题，将工作拆成小而独立可验的
-   里程碑。
-4. **逐个实现里程碑。** 告知 Codex 允许改动的路径和必跑的验证命令。
-   核对差异与结果后再开始下一项。存在未提交变更时，使用
-   `worktree=false` 和 `forbid_git_write=true`。
-5. **从三个视角独立验收。** 编排者审计变更。A 轨在新上下文中根据设计和
-   公开入口验证行为，B 轨在独立的只读上下文中审查规格与实际差异。
+   将已确认的 P0/P1 问题整理并呈现给用户。
+3. **修订计划并划分里程碑。** 与用户解决确认的问题并更新计划文档，将工作拆成
+   小而独立可验的里程碑。
+4. **逐个实现里程碑。** 告知 Codex 允许改动的路径和必跑的验证命令。编排者做
+   轻量边界与测试检查后再开始下一项。存在未提交变更时，使用 `worktree=false`
+   和 `forbid_git_write=true`。
+5. **独立验收。** 在冻结基线上并发执行非修改验证：必选的**白盒审计**（验证
+   边界与测试，并对照计划与实际差异做对抗审查与复现）和按需启动的**黑盒验证**
+   （仅凭计划与公开入口在仓库外验证真实行为）；编排者核对仓库未被改动并核查
+   所有缺陷。
 6. **返工与验收。** 恢复实现会话，修复确认的 P0/P1 问题，每次修复后重跑
    第 5 步。同一组问题经过两轮返工仍未解决时，提交用户决策。
 
@@ -182,7 +186,7 @@ JSON 摘要。原生插件未全局安装桥接 CLI 时，返回的命令可以�
 | --- | --- |
 | `CODEX_REVIEW_MODEL` | 用于方案评审、代码评审、只读会话分支，以及使用 `plan_review` 恢复的会话。默认为空。 |
 | `CODEX_IMPL_MODEL` | 用于任务执行、可写会话分支，以及使用 `impl_report` 或 `none` 恢复的会话。默认为空。 |
-| `CODEX_REVIEW_REASONING_EFFORT`、`CODEX_IMPL_REASONING_EFFORT` | 分别指定审查与实现的推理强度，可选 `low`、`medium`、`high`、`xhigh`。空字符串表示省略覆盖，变量未设置时使用共享默认值。 |
+| `CODEX_REVIEW_REASONING_EFFORT`、`CODEX_IMPL_REASONING_EFFORT` | 分别指定审查与实现的推理强度，可选 `low`、`medium`、`high`、`xhigh`、`max`、`ultra`、`persistent`（具体可用项取决于所选模型）。空字符串表示省略覆盖，变量未设置时使用共享默认值。 |
 | `CODEX_DEFAULT_REASONING_EFFORT` | 共享的推理强度默认值。默认为 `high`，取值同上。 |
 | `CODEX_LANGUAGE` | 默认 `auto`，桥接服务生成的指令要求沿用输入语言。用 `en` 指定英文，`zh` 指定中文，无效值回退到 `auto`。 |
 | `CODEX_DISABLE_NOTIFY` | 默认为 `1`，向 Codex 传入 `-c notify=[]`。设为 `0` 时省略这项覆盖。 |

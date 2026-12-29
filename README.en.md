@@ -20,14 +20,15 @@ workflow as the Orchestrator.
 
 | Host | Integration |
 | --- | --- |
-| **Antigravity (App & `agy` CLI) — most recommended** | The native plugin bundles the bridge and skill. Step 5 uses the built-in `self` subagent for behavior checks in scratch space and the read-only `research` subagent for spec and diff review. |
-| Claude Code | Native plugin or `codex-bridge setup --agent claude-code`. Step 5 can use the `general-purpose` and read-only `Explore` subagents. |
+| **Antigravity (App & `agy` CLI) — most recommended** | The native plugin bundles the bridge and skill. Step 5 uses the built-in `self` subagent (with a no-repo-edit rule) for White-Box Audit and on-demand Black-Box Check, with read-only `research` available for split fallback. |
+| Claude Code | Native plugin or `codex-bridge setup --agent claude-code`. Step 5 can use `general-purpose` (with a no-repo-edit rule) for White-Box Audit and on-demand Black-Box Check, with read-only `Explore` available for split fallback. |
 | Cursor | `codex-bridge setup --agent cursor`. Use a subagent or a fresh chat for independent verification. |
 | Windsurf | `codex-bridge setup --agent windsurf`. User scope configures MCP and installs the skill. Project scope installs the skill and prints MCP setup instructions. |
 | OpenCode, Cline, Roo Code, and other MCP + Agent Skills hosts | `codex-bridge setup --agent generic` installs the skill and prints standard MCP JSON and OpenCode configuration. |
 
-Hosts without subagents can still use the workflow with a scratch verification
-script and a separate read-only Codex review.
+Hosts without subagents can still use the workflow via a local deterministic
+gate paired with an independent read-only Codex review, plus an isolated
+scratch script when Black-Box Check is triggered.
 [Orchestrator adapters](skills/dual-agent-dev/references/orchestrator-adapters.md)
 
 ## Prerequisites
@@ -168,19 +169,28 @@ and paths as supplied.
 
 ## Six-step dual-agent workflow
 
-1. **Align design and scope.** Agree on interfaces and acceptance criteria.
-   Write the spec, design or plan, and a one-sentence Project Positioning.
+1. **Align plan and positioning.** Collaborate with the user on a concrete,
+   unambiguous plan and persist it as plan document(s) without requiring fixed
+   filenames (for example, `DESIGN.md` and `SPEC.md` or a plan-mode artifact).
+   Define the project's purpose, target users, and use cases, then restate
+   scope, external interfaces, and acceptance criteria for user confirmation
+   before Step 2.
 2. **Review the plan.** Ask Codex to review it in read-only mode. The
-   Orchestrator verifies findings against repository evidence and triages
-   confirmed P0/P1 issues.
-3. **Revise the spec and plan milestones.** Resolve confirmed findings and
-   divide the work into small, independently verifiable milestones.
+   Orchestrator verifies findings against repository evidence and presents
+   confirmed P0/P1 issues to the user.
+3. **Revise the plan and slice milestones.** Resolve confirmed findings with
+   the user, update the plan document(s), and divide the work into small,
+   independently verifiable milestones.
 4. **Implement one milestone at a time.** Give Codex the allowed paths and
-   verification commands. Check the diff and results before moving on. With
-   uncommitted changes, use `worktree=false` and `forbid_git_write=true`.
-5. **Verify from three perspectives.** The Orchestrator audits the changes.
-   Track A checks behavior from the design and entry points in a fresh context.
-   Track B reviews the spec and exact diff in a separate read-only context.
+   verification commands. Run a lightweight Orchestrator checkpoint on
+   boundaries, diff sanity, and test results before moving on. With uncommitted
+   changes, use `worktree=false` and `forbid_git_write=true`.
+5. **Run independent verification.** Run non-mutating checks against a frozen
+   baseline: a mandatory **White-Box Audit** (verifying boundaries and test
+   exit codes, then challenging plan vs. diff with targeted repros) and an
+   on-demand **Black-Box Check** (blind runtime verification against public
+   entry points outside the repository). The Orchestrator confirms the repo
+   stays untouched and triages reported defects.
 6. **Rework and sign off.** Resume the implementation session for confirmed
    P0/P1 issues and rerun Step 5 after each fix. Escalate unresolved issues
    after two rework rounds per issue cluster.
@@ -198,7 +208,7 @@ overrides.
 | --- | --- |
 | `CODEX_REVIEW_MODEL` | Review model for plan review, code review, read-only forks, and `plan_review` resumes. Defaults to empty. |
 | `CODEX_IMPL_MODEL` | Implementation model for task runs, write-mode forks, and resumes with `impl_report` or `none`. Defaults to empty. |
-| `CODEX_REVIEW_REASONING_EFFORT`, `CODEX_IMPL_REASONING_EFFORT` | Role-specific effort. Accepts `low`, `medium`, `high`, `xhigh`, or an empty string to omit the override. When unset, uses the shared default. |
+| `CODEX_REVIEW_REASONING_EFFORT`, `CODEX_IMPL_REASONING_EFFORT` | Role-specific effort. Accepts `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent` (subject to model support), or an empty string to omit the override. When unset, uses the shared default. |
 | `CODEX_DEFAULT_REASONING_EFFORT` | Shared effort default. Defaults to `high` and accepts the same values. |
 | `CODEX_LANGUAGE` | `auto` (default) follows the input language in bridge-generated instructions. Use `en` for English or `zh` for Chinese. Invalid values fall back to `auto`. |
 | `CODEX_DISABLE_NOTIFY` | Defaults to `1` and passes `-c notify=[]` to Codex. Set `0` to omit this override. |

@@ -33,7 +33,8 @@ SERVER_NAME = "codex-bridge"
 SERVER_VERSION = __version__
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
-ALLOWED_EFFORTS = {"low", "medium", "high", "xhigh"}
+EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
+ALLOWED_EFFORTS = set(EFFORT_LEVELS)
 SCHEMA_FILES = {
     "plan_review": SCHEMAS_DIR / "plan_review.schema.json",
     "impl_report": SCHEMAS_DIR / "impl_report.schema.json",
@@ -1228,7 +1229,7 @@ TOOLS_SPEC: List[Dict[str, Any]] = [
                 "extra_instructions": {"type": "string", "description": "Additional context (e.g., project positioning, git baseline notes, upstream modules to check)."},
                 "schema": {"type": "string", "enum": ["plan_review", "none"], "description": "Output format: structured 'plan_review' JSON (default, includes notes_markdown) or 'none' for free Markdown."},
                 "model": {"type": "string", "description": "Optional model override."},
-                "reasoning_effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
+                "reasoning_effort": {"type": "string", "enum": [*EFFORT_LEVELS, ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
                 "profile": {"type": "string", "description": "Optional Codex config profile."},
                 "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds (30-1800, default: 900)."},
             },
@@ -1255,7 +1256,7 @@ TOOLS_SPEC: List[Dict[str, Any]] = [
                 "forbid_git_write": {"type": "boolean", "description": "Instruct Codex not to run git add/commit/reset/checkout (default: true)."},
                 "schema": {"type": "string", "enum": ["impl_report", "none"], "description": "Output format: structured 'impl_report' JSON (default, includes notes_markdown) or 'none' for free Markdown."},
                 "model": {"type": "string", "description": "Optional model override."},
-                "reasoning_effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
+                "reasoning_effort": {"type": "string", "enum": [*EFFORT_LEVELS, ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
                 "profile": {"type": "string", "description": "Optional Codex config profile."},
                 "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds (30-1800, default: 1200)."},
             },
@@ -1273,7 +1274,7 @@ TOOLS_SPEC: List[Dict[str, Any]] = [
                 "prompt": {"type": "string", "description": "Targeted defect report or follow-up prompt."},
                 "schema": {"type": "string", "enum": ["impl_report", "plan_review", "none"], "description": "Output JSON schema to enforce (default: impl_report)."},
                 "model": {"type": "string", "description": "Optional model override."},
-                "reasoning_effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
+                "reasoning_effort": {"type": "string", "enum": [*EFFORT_LEVELS, ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
                 "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds (30-1800, default: 900)."},
             },
         },
@@ -1298,7 +1299,7 @@ TOOLS_SPEC: List[Dict[str, Any]] = [
                 "worktree": {"type": "boolean", "description": "Run the forked session in a Git worktree (only when baseline is committed; default: false)."},
                 "schema": {"type": "string", "enum": ["none", "impl_report", "plan_review"], "description": "Output format (default: 'none' for free Markdown expression)."},
                 "model": {"type": "string", "description": "Optional model override (defaults to review model when read_only=true, else impl model)."},
-                "reasoning_effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
+                "reasoning_effort": {"type": "string", "enum": [*EFFORT_LEVELS, ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
                 "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds (30-1800, default: 900)."},
             },
         },
@@ -1316,7 +1317,7 @@ TOOLS_SPEC: List[Dict[str, Any]] = [
                 "commit": {"type": "string", "description": "Review changes introduced by a specific commit SHA."},
                 "prompt": {"type": "string", "description": "Optional custom review instructions (e.g., SPEC path & project positioning guardrail)."},
                 "model": {"type": "string", "description": "Optional model override."},
-                "reasoning_effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
+                "reasoning_effort": {"type": "string", "enum": [*EFFORT_LEVELS, ""], "description": "Optional reasoning effort override. Use an empty string to omit it."},
                 "timeout_seconds": {"type": "integer", "description": "Execution timeout in seconds (30-1800, default: 900)."},
             },
         },
